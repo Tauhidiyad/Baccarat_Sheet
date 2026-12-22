@@ -342,7 +342,7 @@
 <body>
 
 <div class="header">
-  <div class="header-spades" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="6.7" r="4.7"/><circle cx="6.9" cy="13.2" r="4.7"/><circle cx="17.1" cy="13.2" r="4.7"/><path d="M9 9H15V14L12.8 15.4C13.2 17.9 15 19.8 19.3 20.4V22H4.7V20.4C9 19.8 10.8 17.9 11.2 15.4L9 14Z"/></svg><svg viewBox="0 0 24 24"><g transform="translate(12 12) scale(.93) translate(-12 -12)"><path d="M12 22C11.3 19.6 9.3 16.8 6.5 13.4C4 10.4 2.4 8.8 2.4 6.9C2.4 4 4.5 2 7.2 2C9.4 2 11.2 3.2 12 5.4C12.8 3.2 14.6 2 16.8 2C19.5 2 21.6 4 21.6 6.9C21.6 8.8 20 10.4 17.5 13.4C14.7 16.8 12.7 19.6 12 22Z"/></g></svg><svg viewBox="0 0 24 24"><g transform="translate(12 12) scale(.93) translate(-12 -12)"><path d="M12 2C13 5 15.6 7.3 18.2 9.6C20 11.2 21.2 12.6 21.2 14.2C21.2 16.4 19.6 17.8 17.6 17.8C15.6 17.8 13.9 16.8 12.8 15.4C13.2 17.9 15 19.8 19.3 20.4V22H4.7V20.4C9 19.8 10.8 17.9 11.2 15.4C10.1 16.8 8.4 17.8 6.4 17.8C4.4 17.8 2.8 16.4 2.8 14.2C2.8 12.6 4 11.2 5.8 9.6C8.4 7.3 11 5 12 2Z"/></g></svg><svg viewBox="0 0 24 24"><path d="M12 2C14.4 5.6 17.2 9 20.2 12C17.2 15 14.4 18.4 12 22C9.6 18.4 6.8 15 3.8 12C6.8 9 9.6 5.6 12 2Z"/></svg></div>
+  <div class="header-spades" aria-hidden="true"><svg viewBox="0 0 24 24"><g transform="translate(12 12) scale(.93) translate(-12 -12)"><circle cx="12" cy="6.7" r="4.7"/><circle cx="6.9" cy="13.2" r="4.7"/><circle cx="17.1" cy="13.2" r="4.7"/><path d="M9 9H15V14L12.8 15.4C13.2 17.9 15 19.8 19.3 20.4V22H4.7V20.4C9 19.8 10.8 17.9 11.2 15.4L9 14Z"/></g></svg><svg viewBox="0 0 24 24"><g transform="translate(12 12) scale(.93) translate(-12 -12)"><path d="M12 22C11.3 19.6 9.3 16.8 6.5 13.4C4 10.4 2.4 8.8 2.4 6.9C2.4 4 4.5 2 7.2 2C9.4 2 11.2 3.2 12 5.4C12.8 3.2 14.6 2 16.8 2C19.5 2 21.6 4 21.6 6.9C21.6 8.8 20 10.4 17.5 13.4C14.7 16.8 12.7 19.6 12 22Z"/></g></svg><svg viewBox="0 0 24 24"><g transform="translate(12 12) scale(.93) translate(-12 -12)"><path d="M12 2C13 5 15.6 7.3 18.2 9.6C20 11.2 21.2 12.6 21.2 14.2C21.2 16.4 19.6 17.8 17.6 17.8C15.6 17.8 13.9 16.8 12.8 15.4C13.2 17.9 15 19.8 19.3 20.4V22H4.7V20.4C9 19.8 10.8 17.9 11.2 15.4C10.1 16.8 8.4 17.8 6.4 17.8C4.4 17.8 2.8 16.4 2.8 14.2C2.8 12.6 4 11.2 5.8 9.6C8.4 7.3 11 5 12 2Z"/></g></svg><svg viewBox="0 0 24 24"><path d="M12 2C14.4 5.6 17.2 9 20.2 12C17.2 15 14.4 18.4 12 22C9.6 18.4 6.8 15 3.8 12C6.8 9 9.6 5.6 12 2Z"/></svg></div>
   <h1 onclick="openSettings()" role="button" aria-label="Open settings">BACCARAT</h1>
   <div class="header-rule"><div class="hr-line"></div><div class="hr-diamond"></div><div class="hr-line r"></div></div>
 </div>
@@ -479,6 +479,7 @@
 
   let cycles      = [];
   let totalAccLoss = 0;
+  let ties        = 0;    // units bet on hands that ended in a tie: counted in Wagered, shown nowhere else
   let breaks      = [];   // [{ after: hand number, start: ms, end: ms | null }]
 
   // Derived by rebuild() — never stored
@@ -486,7 +487,7 @@
 
   // ── Persistence ───────────────────────────────────────────────────────────
   function saveState() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ cycles, totalAccLoss, breaks })); } catch(e) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ cycles, totalAccLoss, breaks, ties })); } catch(e) {}
   }
 
   function loadState() {
@@ -497,6 +498,7 @@
         cycles       = s.cycles;
         totalAccLoss = s.totalAccLoss;
         breaks       = Array.isArray(s.breaks) ? s.breaks : [];
+        ties         = s.ties > 0 ? +s.ties : 0;
         return Array.isArray(cycles) && cycles.length > 0;
       }
     } catch(e) {}
@@ -534,6 +536,7 @@
       dayNum: todayCount + 1,
       cycles: JSON.parse(JSON.stringify(cycles)),
       totalAccLoss,
+      ties,
       breaks: JSON.parse(JSON.stringify(breaks))
     };
     sessions.unshift(session);
@@ -679,7 +682,8 @@
             </td>
             <td>
               <select id="res-${rowIndex}" onchange="onInput('${rowIndex}','res',this.value)">
-                <option value="" ${row.res===''?'selected':''}>— Select —</option>
+                <option value="" hidden disabled ${row.res===''?'selected':''}>— Select —</option>
+                <option value="Tie">Tie</option>
                 <option value="Win" ${row.res==='Win'?'selected':''}>Win</option>
                 <option value="Loss" ${row.res==='Loss'?'selected':''}>Loss</option>
               </select>
@@ -765,13 +769,13 @@
 
   // ── Wagered ───────────────────────────────────────────────────────────────
   // Session = every entered hand's unit in the open session. Total = finished sessions since the last reset (done)
-  // + this session's hands after number `from` (hands entered before a reset stay out, even if edited later).
+  // + this session's ties since then (ties - tie0) + this session's hands after number `from` (hands entered before a reset stay out, even if edited later).
   const WAGER_KEY = 'baccarat_wager';
   let wager = null;
   function saveWager() { try { localStorage.setItem(WAGER_KEY, JSON.stringify(wager)); } catch(e) {} }
   function initWager() {
-    try { const w = JSON.parse(localStorage.getItem(WAGER_KEY)); if (w && w.done >= 0 && w.from >= 0) wager = { done: +w.done, from: +w.from }; } catch(e) {}
-    if (!wager) { wager = { done: 0, from: handCount() }; saveWager(); }   // first time: Total starts from 0
+    try { const w = JSON.parse(localStorage.getItem(WAGER_KEY)); if (w && w.done >= 0 && w.from >= 0) wager = { done: +w.done, from: +w.from, tie0: Math.min(ties, w.tie0 > 0 ? +w.tie0 : 0) }; } catch(e) {}
+    if (!wager) { wager = { done: 0, from: handCount(), tie0: ties }; saveWager(); }   // first time: Total starts from 0
     else if (wager.from > handCount()) { wager.from = handCount(); saveWager(); }
   }
   function wagered(from) {
@@ -779,15 +783,15 @@
     cycles.forEach(c => c.stages.forEach(s => s.rows.forEach(r => { if (isFilled(r) && ++i > from) w += parseFloat(r.unit); })));
     return +w.toFixed(2);
   }
-  const wagerTotal = () => +(wager.done + wagered(wager.from)).toFixed(2);
-  function renderWager() { document.getElementById('s-wagered').textContent = settings.wager === 'total' ? wagerTotal() : wagered(0); }
+  const wagerTotal = () => +(wager.done + wagered(wager.from) + ties - wager.tie0).toFixed(2);
+  function renderWager() { document.getElementById('s-wagered').textContent = settings.wager === 'total' ? wagerTotal() : +(wagered(0) + ties).toFixed(2); }
   // Reset asks once: first press shows "Sure?", second press resets. Goes back by itself after 3 seconds.
   let wrT = 0;
   function wagerDisarm() { clearTimeout(wrT); const b = document.getElementById('set-wreset'); b.classList.remove('sure'); b.textContent = 'Reset'; }
   function wagerReset() {
     const b = document.getElementById('set-wreset');
     if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Sure?'; wrT = setTimeout(wagerDisarm, 3000); return; }
-    wagerDisarm(); wager = { done: 0, from: handCount() }; saveWager(); renderWager();
+    wagerDisarm(); wager = { done: 0, from: handCount(), tie0: ties }; saveWager(); renderWager();
   }
 
   // ── Settings ──────────────────────────────────────────────────────────────
@@ -1034,12 +1038,23 @@
     const b = breaks[breaks.length - 1];
     if (!b) return;
     if (b.end == null && n > b.after) b.end = Date.now();
-    else if (b.end != null && n === b.after) b.end = null;
+    else if (b.end != null && n === b.after && !b.closed) b.end = null;
   }
 
+  const BREAK_MIN = 10000;   // ms
   function toggleBreak() {
     const n = handCount();
-    if (onBreak()) breaks.pop();
+    const now = Date.now(), same = breaks.find(b => b.after === n);
+    if (onBreak()) {
+      // Second click: over 10 seconds = a real break, it ends here and stays on the graph. Shorter = a mis-click, cancelled.
+      const b = same;
+      if (now - (b.at || b.start) > BREAK_MIN) { b.end = now; b.closed = true; delete b.prev; }
+      else if (b.prev) { [b.start, b.end] = b.prev; b.closed = true; delete b.prev; }
+      else breaks.pop();
+    }
+    else if (same) {   // another break before the next hand: same mark on the graph, only the time on break adds up
+      same.prev = [same.start, same.end]; same.at = now; same.start = now - (same.end - same.start); same.end = null; delete same.closed;
+    }
     else if (n > 0 && !breaks.some(b => b.after === n)) breaks.push({ after: n, start: Date.now(), end: null });
     render();
   }
@@ -1125,7 +1140,7 @@
       else cur.push(q);
     }
     pieces.push(cur);
-    breaks.forEach(b => { if (b.after <= n) lgGeo.M.push({ cx: x(b.after) + GW / 2, cy: y(pts[b.after]), b }); });
+    breaks.forEach(b => { if (b.after <= n) lgGeo.M.push({ cx: x(b.after) + GW / 2, cy: y(pts[b.after]), b }); if (b.after === n && b.end != null) rings.push({ e: [x(n) + GW, y(net)], v: net }); });   // ended, next hand not in yet: show where play resumes
     pieces.forEach(pc => { const ar = `${pc[0][0]},${y0} ${pc.map(q => q.join(',')).join(' ')} ${pc[pc.length - 1][0]},${y0}`; h += `<polygon clip-path="url(#lgA)" fill="${G}" fill-opacity="0.1" points="${ar}"/><polygon clip-path="url(#lgB)" fill="${R}" fill-opacity="0.1" points="${ar}"/>`; });
     if (lgUI.flat) {
       const fp = []; let fc = [[x(0), y(0)]];
@@ -1150,7 +1165,7 @@
     h += info.map((d, i) => d && d.closed ? `<circle cx="${x(i)}" cy="${y(pts[i])}" r="${unit < 3.6 ? 3 : 4}" fill="${GOLD}" stroke="${BG}" stroke-width="1.2"/>` : '').join('');
     h += rings.map(r => `<circle cx="${r.e[0]}" cy="${r.e[1]}" r="2.3" fill="${BG}" stroke="${r.v >= 0 ? G : R}" stroke-width="1.3"/>`).join('');
     lgGeo.M.forEach(m => { const c = lgSel && lgSel.br === m.b ? '#e6e6e6' : '#9a9a9a'; h += `<line x1="${m.cx - 3.4}" x2="${m.cx - 0.8}" y1="${m.cy + 3.8}" y2="${m.cy - 3.8}" stroke="${c}" stroke-width="1.3" stroke-linecap="round"/><line x1="${m.cx + 0.8}" x2="${m.cx + 3.4}" y1="${m.cy + 3.8}" y2="${m.cy - 3.8}" stroke="${c}" stroke-width="1.3" stroke-linecap="round"/>`; });
-    if (n > 0 && !onBreak()) h += `<circle cx="${x(n)}" cy="${y(net)}" r="7" fill="none" stroke="${net >= 0 ? G : R}" stroke-width="1.2" opacity="0.7"/>`;
+    if (n > 0 && !brk.has(n)) h += `<circle cx="${x(n)}" cy="${y(net)}" r="7" fill="none" stroke="${net >= 0 ? G : R}" stroke-width="1.2" opacity="0.7"/>`;
     if (lgSel && lgSel.h != null && lgSel.h <= n) { const cx = x(lgSel.h); h += `<line x1="${cx}" x2="${cx}" y1="${pt}" y2="${H - pb}" stroke="rgba(255,255,255,0.25)" stroke-dasharray="3 3"/><circle cx="${cx}" cy="${y(pts[lgSel.h])}" r="5" fill="${pts[lgSel.h] >= 0 ? G : R}" stroke="${BG}" stroke-width="2"/>`; if (lgUI.flat) h += `<circle cx="${cx}" cy="${y(flat[lgSel.h])}" r="3" fill="${GR}"/>`; }
     svg.innerHTML = h;
     lgTip();
@@ -1341,10 +1356,43 @@
     setInterval(() => { if (lgSel && lgSel.br && lgSel.br.end == null) lgTip(); }, 1000);
   }
 
+  // ── Tie ───────────────────────────────────────────────────────────────────
+  // The bet is added to Wagered and the row is fresh again: no hand, no stage hand, no record of it.
+  // Picking Tie on an entered hand takes that hand out and keeps its bet in Wagered.
+  function enterTie(ci, si, ri) {
+    const rows = cycles[ci].stages[si].rows, row = rows[ri], u = parseFloat(row.unit);
+    if (!(u > 0)) { render(); return; }
+    ties = +(ties + u).toFixed(2);
+    if (isFilled(row)) {
+      let k = 0, at = 0;   // at = this hand's number in the session
+      cycles.forEach(c => c.stages.forEach(s => s.rows.forEach(r => { if (isFilled(r)) { k++; if (r === row) at = k; } })));
+      if (at <= wager.from) { wager.from--; wager.tie0 = +(wager.tie0 + u).toFixed(2); }   // it was before the last reset: Total stays the same
+      breaks.forEach(b => { if (b.after >= at) b.after--; });
+      breaks = breaks.filter((b, i) => b.after > 0 && !breaks.some((z, j) => j > i && z.after === b.after));
+      rows.splice(ri, 1);
+      const b = breaks[breaks.length - 1];
+      if (b && b.end != null && b.after === k - 1) b.closed = true;
+    } else {
+      if (onBreak()) { const b = breaks[breaks.length - 1]; b.end = Date.now(); b.closed = true; }   // you played, so the break is over
+      rows[ri] = emptyRow();
+    }
+    saveWager();
+    update();
+  }
+
+  // Arrow keys / letters on a closed Result box open the list instead of picking at once, so a tie can't slip in unseen
+  tbody.addEventListener('keydown', e => {
+    if (!e.target.id || !e.target.id.startsWith('res-') || e.ctrlKey || e.metaKey) return;
+    if (!/^(Arrow|Page|Home|End)/.test(e.key) && !/^[a-z]$/i.test(e.key)) return;
+    e.preventDefault();
+    try { e.target.showPicker(); } catch(err) {}
+  });
+
   // ── Input handler ─────────────────────────────────────────────────────────
   function onInput(rowIndex, field, value) {
     const [ci, si, ri] = rowIndex.split('-').map(Number);
     const row = cycles[ci].stages[si].rows[ri];
+    if (field === 'res' && value === 'Tie') { enterTie(ci, si, ri); return; }
     if (field === 'unit') {
       const v = parseFloat(value);
       value = v > 0 ? String(v) : '';
@@ -1378,7 +1426,7 @@
 
     body.innerHTML = '';
     sessions.forEach((session, idx) => {
-      let totalHands = 0, wins = 0, losses = 0, netUnits = 0, wageredUnits = 0;
+      let totalHands = 0, wins = 0, losses = 0, netUnits = 0, wageredUnits = session.ties > 0 ? +session.ties : 0;
       session.cycles.forEach(c => c.stages.forEach(s => s.rows.forEach(r => {
         if (r.unit !== '' && r.bet !== '' && r.res !== '') {
           totalHands++;
@@ -1489,8 +1537,9 @@
   function saveAndClear() {
     closeModal();
     archiveCurrentSession();
-    wager = { done: wagerTotal(), from: 0 }; saveWager();   // Total carries on into the next session
+    wager = { done: wagerTotal(), from: 0, tie0: 0 }; saveWager();   // Total carries on into the next session
     totalAccLoss = 0;
+    ties = 0;
     breaks = [];
     cycles = [{ stages: [{ target: 1, rows: [emptyRow()] }] }];
     update();
