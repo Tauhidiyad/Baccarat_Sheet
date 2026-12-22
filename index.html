@@ -682,10 +682,10 @@
             </td>
             <td>
               <select id="res-${rowIndex}" onchange="onInput('${rowIndex}','res',this.value)">
-                <option value="" hidden disabled ${row.res===''?'selected':''}>— Select —</option>
-                <option value="Tie">Tie</option>
+                <option value="" ${row.res===''?'selected':''}>— Select —</option>
                 <option value="Win" ${row.res==='Win'?'selected':''}>Win</option>
                 <option value="Loss" ${row.res==='Loss'?'selected':''}>Loss</option>
+                <option value="Tie">Tie</option>
               </select>
             </td>
             <td class="pnl-cell">${pnlHtml}</td>
@@ -1379,14 +1379,6 @@
     saveWager();
     update();
   }
-
-  // Arrow keys / letters on a closed Result box open the list instead of picking at once, so a tie can't slip in unseen
-  tbody.addEventListener('keydown', e => {
-    if (!e.target.id || !e.target.id.startsWith('res-') || e.ctrlKey || e.metaKey) return;
-    if (!/^(Arrow|Page|Home|End)/.test(e.key) && !/^[a-z]$/i.test(e.key)) return;
-    e.preventDefault();
-    try { e.target.showPicker(); } catch(err) {}
-  });
 
   // ── Input handler ─────────────────────────────────────────────────────────
   function onInput(rowIndex, field, value) {
